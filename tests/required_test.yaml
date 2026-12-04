@@ -1,0 +1,44 @@
+suite: required values
+templates:
+  - templates/deployment.yaml
+set:
+  mqtt.server: mqtt://broker:1883
+  mqtt.existingSecret: mqtt-login
+  zigbee.existingSecret: zigbee-network
+  coordinator.address: tcp://192.0.2.10:6638
+  coordinator.adapter: zstack
+tests:
+  - it: renders when every required value is set
+    asserts:
+      - isKind:
+          of: Deployment
+  - it: fails without mqtt.server
+    set:
+      mqtt.server: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "mqtt.server is required: the MQTT broker URL, such as mqtt://broker:1883"
+  - it: fails without mqtt.existingSecret
+    set:
+      mqtt.existingSecret: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "mqtt.existingSecret is required: the name of a Secret with the keys username and password"
+  - it: fails without zigbee.existingSecret
+    set:
+      zigbee.existingSecret: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "zigbee.existingSecret is required: the name of a Secret with the keys networkKey, panId and extPanId"
+  - it: fails without coordinator.address
+    set:
+      coordinator.address: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "coordinator.address is required: the coordinator's address, such as tcp://192.0.2.10:6638"
+  - it: fails without coordinator.adapter
+    set:
+      coordinator.adapter: ""
+    asserts:
+      - failedTemplate:
+          errorMessage: "coordinator.adapter is required: the coordinator's adapter type, such as zstack or ember"

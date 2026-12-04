@@ -1,0 +1,176 @@
+suite: deployment
+templates:
+  - templates/deployment.yaml
+set:
+  mqtt.server: mqtt://broker:1883
+  mqtt.existingSecret: mqtt-login
+  zigbee.existingSecret: zigbee-network
+  coordinator.address: tcp://192.0.2.10:6638
+  coordinator.adapter: zstack
+tests:
+  - it: runs one replica that is replaced, not overlapped
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+  - it: uses the image tag
+    set:
+      image.tag: 2.15.0
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/koenkk/zigbee2mqtt:2.15.0
+  - it: runs as uid 1000 without privileges or a service account token
+    asserts:
+      - equal:
+          path: spec.template.spec.securityContext
+          value:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+      - equal:
+          path: spec.template.spec.automountServiceAccountToken
+          value: false
+      - equal:
+          path: spec.template.spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+  - it: sets the fixed settings
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: Z2M_ONBOARD_NO_SERVER
+            value: "1"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_FRONTEND_PORT
+            value: "8080"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT
+            value: '["console"]'
+  - it: sends the values as settings
+    set:
+      zigbee.channel: 15
+      homeAssistant.discovery: true
+      availability: true
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_MQTT_SERVER
+            value: mqtt://broker:1883
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_SERIAL_PORT
+            value: tcp://192.0.2.10:6638
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER
+            value: zstack
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL
+            value: "15"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED
+            value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_AVAILABILITY_ENABLED
+            value: "true"
+  - it: defaults to channel 11 with discovery and availability off
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL
+            value: "11"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED
+            value: "false"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_AVAILABILITY_ENABLED
+            value: "false"
+  - it: reads the logins and network values from the Secrets
+    asserts:
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_MQTT_USER
+            valueFrom:
+              secretKeyRef:
+                name: mqtt-login
+                key: username
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: mqtt-login
+                key: password
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_NETWORK_KEY
+            valueFrom:
+              secretKeyRef:
+                name: zigbee-network
+                key: networkKey
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_PAN_ID
+            valueFrom:
+              secretKeyRef:
+                name: zigbee-network
+                key: panId
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_EXT_PAN_ID
+            valueFrom:
+              secretKeyRef:
+                name: zigbee-network
+                key: extPanId
+  - it: passes resources through
+    set:
+      resources:
+        requests:
+          cpu: 50m
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].resources.requests.cpu
+          value: 50m
+  - it: leaves resources out by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.containers[0].resources
+  - it: gives the frontend a startup probe of three minutes
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.failureThreshold
+          value: 36
+      - equal:
+          path: spec.template.spec.containers[0].startupProbe.periodSeconds
+          value: 5
