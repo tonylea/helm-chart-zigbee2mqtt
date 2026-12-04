@@ -12,9 +12,6 @@ jobs:
     if: needs.changes.outputs.chart == 'true'
     uses: tonylea/ci-templates/.github/workflows/testing-helm-unittest.yml@v1.3.4
 
-  # Zigbee2MQTT exits when it can't reach its coordinator, and CI has none, so the pod never becomes ready.
-  # This installs without waiting, which proves the cluster accepts every manifest,
-  # then waits for the log line that shows the container started and tried the coordinator.
   helm-kind:
     needs: [changes]
     if: needs.changes.outputs.chart == 'true'
