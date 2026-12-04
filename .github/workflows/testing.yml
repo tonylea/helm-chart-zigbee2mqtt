@@ -12,10 +12,55 @@ jobs:
     if: needs.changes.outputs.chart == 'true'
     uses: tonylea/ci-templates/.github/workflows/testing-helm-unittest.yml@v1.3.4
 
+  # Zigbee2MQTT exits when it can't reach its coordinator, and CI has none, so the pod never becomes ready.
+  # This installs without waiting, which proves the cluster accepts every manifest,
+  # then waits for the log line that shows the container started and tried the coordinator.
   helm-kind:
     needs: [changes]
     if: needs.changes.outputs.chart == 'true'
-    uses: tonylea/ci-templates/.github/workflows/testing-helm-kind.yml@v1.3.4
+    runs-on: ubuntu-24.04-arm
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Helm
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          curl -sSfL -o "$RUNNER_TEMP/helm.tar.gz" https://get.helm.sh/helm-v4.3.1-linux-arm64.tar.gz
+          echo "8cf8f66ecbc252ac8f7f06cca68aba88508ddfde3a6a34feb1678ad1694b4f88  $RUNNER_TEMP/helm.tar.gz" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/helm.tar.gz" -C "$RUNNER_TEMP/bin" --strip-components=1 linux-arm64/helm
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          node_image: kindest/node:v1.37.0@sha256:a1ed56cfb0e7b93589bdf97c8cd566405a265939e3620fc4f5de89adff580ae5
+
+      - name: Secrets
+        run: |
+          kubectl create namespace ct
+          kubectl create secret generic z2m-mqtt --namespace ct \
+            --from-literal=username=test --from-literal=password=test
+          kubectl create secret generic z2m-zigbee --namespace ct \
+            --from-literal=networkKey='[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]' \
+            --from-literal=panId=4660 \
+            --from-literal=extPanId='[1, 2, 3, 4, 5, 6, 7, 8]'
+
+      - name: Install
+        run: helm install z2m . --namespace ct --values ci/default-values.yaml
+
+      - name: Container reaches for the coordinator
+        run: |
+          for _ in $(seq 36); do
+            if { kubectl logs deployment/z2m-zigbee2mqtt --namespace ct; kubectl logs deployment/z2m-zigbee2mqtt --namespace ct --previous; } 2>&1 | grep -q 'Failed to start zigbee-herdsman'; then
+              exit 0
+            fi
+            sleep 5
+          done
+          kubectl describe pods --namespace ct
+          kubectl logs deployment/z2m-zigbee2mqtt --namespace ct || true
+          exit 1
 
   # The required check: skipped jobs pass, failed or cancelled ones don't.
   testing:
