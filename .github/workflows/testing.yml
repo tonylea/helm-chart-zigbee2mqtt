@@ -59,7 +59,6 @@ jobs:
           kubectl logs deployment/z2m-zigbee2mqtt --namespace ct || true
           exit 1
 
-  # The required check: skipped jobs pass, failed or cancelled ones don't.
   testing:
     needs: [changes, helm-unittest, helm-kind]
     if: always()
