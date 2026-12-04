@@ -1,0 +1,8 @@
+mqtt:
+  server: mqtt://mqtt.example.invalid:1883
+  existingSecret: z2m-mqtt
+zigbee:
+  existingSecret: z2m-zigbee
+coordinator:
+  address: tcp://127.0.0.1:6638
+  adapter: zstack

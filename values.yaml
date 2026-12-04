@@ -1,0 +1,30 @@
+image:
+  tag: "2.14.4"
+
+mqtt:
+  server: ""
+  existingSecret: ""
+
+zigbee:
+  existingSecret: ""
+  channel: 11
+
+coordinator:
+  address: ""
+  adapter: ""
+
+homeAssistant:
+  discovery: false
+
+availability: false
+
+persistence:
+  size: 100Mi
+  storageClass: ""
+
+httpRoute:
+  enabled: false
+  parentRefs: []
+  hostnames: []
+
+resources: {}

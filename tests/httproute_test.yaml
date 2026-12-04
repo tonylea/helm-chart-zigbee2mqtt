@@ -1,0 +1,32 @@
+suite: httproute
+templates:
+  - templates/httproute.yaml
+tests:
+  - it: is off by default
+    asserts:
+      - hasDocuments:
+          count: 0
+  - it: routes to the service when enabled
+    release:
+      name: z2m
+    set:
+      httpRoute.enabled: true
+      httpRoute.parentRefs:
+        - name: gateway
+          namespace: gateways
+      httpRoute.hostnames:
+        - zigbee.example.com
+    asserts:
+      - isKind:
+          of: HTTPRoute
+      - equal:
+          path: spec.parentRefs[0].name
+          value: gateway
+      - equal:
+          path: spec.hostnames[0]
+          value: zigbee.example.com
+      - equal:
+          path: spec.rules[0].backendRefs[0]
+          value:
+            name: z2m-zigbee2mqtt
+            port: 8080

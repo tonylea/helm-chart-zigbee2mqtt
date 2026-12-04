@@ -1,42 +1,41 @@
-# App Name Helm Chart
+# Zigbee2MQTT Helm Chart
 
-![Downloads](https://img.shields.io/github/downloads/tonylea/helm-chart-app-name/total)
+Deploys [Zigbee2MQTT](https://www.zigbee2mqtt.io) with a Zigbee coordinator on the network.
 
-[One line: what the chart deploys, linked to the project, and the image it uses, linked to the image's source, with why that image (its official image, or the one the project's docs recommend).]
-
-[What makes the chart opinionated, and how it runs: replicas, the update strategy and why, and where App Name keeps its data.]
+```sh
+helm repo add zigbee2mqtt https://tonylea.github.io/helm-chart-zigbee2mqtt
+helm install zigbee2mqtt zigbee2mqtt/zigbee2mqtt --values my-values.yaml
+```
 
 ## Values
 
-[A table of every value in `values.yaml` and its default. A value with no default says what it needs, such as "none; required" or "none; the chart creates a claim".]
-
 | Value | Default |
 | --- | --- |
+| `image.tag` | `2.14.4` |
+| `mqtt.server` | required, such as `mqtt://broker:1883` |
+| `mqtt.existingSecret` | required |
+| `zigbee.existingSecret` | required |
+| `zigbee.channel` | `11` |
+| `coordinator.address` | required, such as `tcp://192.0.2.10:6638` |
+| `coordinator.adapter` | required, such as `zstack` or `ember` |
+| `homeAssistant.discovery` | `false` |
+| `availability` | `false` |
+| `persistence.size` | `100Mi` |
+| `persistence.storageClass` | the cluster default |
+| `httpRoute.enabled` | `false` |
+| `httpRoute.parentRefs` | `[]` |
+| `httpRoute.hostnames` | `[]` |
+| `resources` | `{}` |
 
-## Fixed settings
+## Secrets
 
-[The settings the chart sets for App Name that can't be changed in its web UI, each with why. Leave this section out if there are none.]
+| Secret | Key | Value |
+| --- | --- | --- |
+| `mqtt.existingSecret` | `username` | text |
+| | `password` | text |
+| `zigbee.existingSecret` | `networkKey` | JSON array of 16 numbers, 0 to 255 |
+| | `panId` | number, 1 to 65534 |
+| | `extPanId` | JSON array of 8 numbers, 0 to 255 |
 
-## Requirements
-
-[What has to exist before an install: databases, Secrets and their keys, storage classes, and the Gateway API's `HTTPRoute` CRD when `httpRoute.enabled` is set.]
-
-## Usage
-
-```sh
-helm repo add app-name https://tonylea.github.io/helm-chart-app-name
-helm install app-name app-name/app-name --values my-values.yaml
-```
-
-[An example `my-values.yaml` that sets the required values.]
-
-## Development
-
-Pull requests run:
-
-- `helm lint --strict`, and the rendered chart checked by kubeconform against Kubernetes 1.37.
-- helm-unittest's tests in `tests/`.
-- [An install with chart-testing in a kind cluster, and what it installs against from `ci/kind`, if anything.]
-
-Commits follow Conventional Commits.
-Releases are versioned and tagged automatically from `main`, and published to the Helm repository on this repo's GitHub Pages.
+Restart the pod after changing a Secret.
+Changing a `zigbee.existingSecret` value means pairing every device again.

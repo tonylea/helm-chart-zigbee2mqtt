@@ -15,7 +15,6 @@ jobs:
     if: needs.changes.outputs.chart == 'true'
     uses: tonylea/ci-templates/.github/workflows/linting-helm.yml@v1.3.4
 
-  # The required check: skipped jobs pass, failed or cancelled ones don't.
   linting:
     needs: [changes, common, helm]
     if: always()
