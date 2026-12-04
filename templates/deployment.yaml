@@ -1,0 +1,113 @@
+{{- $mqttServer := required "mqtt.server is required: the MQTT broker URL, such as mqtt://broker:1883" .Values.mqtt.server -}}
+{{- $mqttSecret := required "mqtt.existingSecret is required: the name of a Secret with the keys username and password" .Values.mqtt.existingSecret -}}
+{{- $zigbeeSecret := required "zigbee.existingSecret is required: the name of a Secret with the keys networkKey, panId and extPanId" .Values.zigbee.existingSecret -}}
+{{- $address := required "coordinator.address is required: the coordinator's address, such as tcp://192.0.2.10:6638" .Values.coordinator.address -}}
+{{- $adapter := required "coordinator.adapter is required: the coordinator's adapter type, such as zstack or ember" .Values.coordinator.adapter -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "zigbee2mqtt.fullname" . }}
+  labels:
+    {{- include "zigbee2mqtt.labels" . | nindent 4 }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "zigbee2mqtt.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "zigbee2mqtt.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: zigbee2mqtt
+          image: ghcr.io/koenkk/zigbee2mqtt:{{ .Values.image.tag }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: Z2M_ONBOARD_NO_SERVER
+              value: "1"
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_ENABLED
+              value: "true"
+            - name: ZIGBEE2MQTT_CONFIG_FRONTEND_PORT
+              value: "8080"
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_OUTPUT
+              value: '["console"]'
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_SERVER
+              value: {{ $mqttServer | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $mqttSecret }}
+                  key: username
+            - name: ZIGBEE2MQTT_CONFIG_MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $mqttSecret }}
+                  key: password
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_PORT
+              value: {{ $address | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_SERIAL_ADAPTER
+              value: {{ $adapter | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_NETWORK_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $zigbeeSecret }}
+                  key: networkKey
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_PAN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $zigbeeSecret }}
+                  key: panId
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_EXT_PAN_ID
+              valueFrom:
+                secretKeyRef:
+                  name: {{ $zigbeeSecret }}
+                  key: extPanId
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_CHANNEL
+              value: {{ .Values.zigbee.channel | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_HOMEASSISTANT_ENABLED
+              value: {{ .Values.homeAssistant.discovery | quote }}
+            - name: ZIGBEE2MQTT_CONFIG_AVAILABILITY_ENABLED
+              value: {{ .Values.availability | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          startupProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+            failureThreshold: 3
+          {{- with .Values.resources }}
+          resources:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "zigbee2mqtt.fullname" . }}

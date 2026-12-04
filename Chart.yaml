@@ -1,0 +1,10 @@
+apiVersion: v2
+name: zigbee2mqtt
+description: Deploys Zigbee2MQTT, a bridge between a Zigbee network and an MQTT broker
+type: application
+version: 1.0.0
+appVersion: "2.14.4"
+home: https://www.zigbee2mqtt.io
+sources:
+  - https://github.com/tonylea/helm-chart-zigbee2mqtt
+  - https://github.com/Koenkk/zigbee2mqtt
