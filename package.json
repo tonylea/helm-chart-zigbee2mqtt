@@ -1,6 +1,6 @@
 {
   "name": "helm-chart-zigbee2mqtt",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Deploys Zigbee2MQTT, a bridge between a Zigbee network and an MQTT broker",
   "private": true,
   "repository": {

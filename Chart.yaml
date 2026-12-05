@@ -2,7 +2,7 @@ apiVersion: v2
 name: zigbee2mqtt
 description: Deploys Zigbee2MQTT, a bridge between a Zigbee network and an MQTT broker
 type: application
-version: 1.0.0
+version: 1.1.0
 appVersion: "2.14.4"
 home: https://www.zigbee2mqtt.io
 sources:

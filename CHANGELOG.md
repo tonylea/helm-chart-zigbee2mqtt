@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.1.0](https://github.com/tonylea/helm-chart-zigbee2mqtt/compare/v1.0.0...v1.1.0) (2026-12-05)
+
+### Features
+
+* add pod annotations and a node selector ([c74d6a6](https://github.com/tonylea/helm-chart-zigbee2mqtt/commit/c74d6a6260675dab571c1391a33cbc99397bd141))
+
 ## 1.0.0 (2026-12-04)
 
 ### Features
