@@ -166,6 +166,21 @@ tests:
     asserts:
       - notExists:
           path: spec.template.spec.containers[0].resources
+  - it: passes pod annotations and the node selector through
+    set:
+      podAnnotations:
+        example.com/network: iot
+      nodeSelector:
+        example.com/iot: "true"
+    asserts:
+      - equal:
+          path: spec.template.metadata.annotations
+          value:
+            example.com/network: iot
+      - equal:
+          path: spec.template.spec.nodeSelector
+          value:
+            example.com/iot: "true"
   - it: gives the frontend a startup probe of three minutes
     asserts:
       - equal:

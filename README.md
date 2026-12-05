@@ -26,6 +26,8 @@ helm install zigbee2mqtt zigbee2mqtt/zigbee2mqtt --values my-values.yaml
 | `httpRoute.parentRefs` | `[]` |
 | `httpRoute.hostnames` | `[]` |
 | `resources` | `{}` |
+| `podAnnotations` | `{}` |
+| `nodeSelector` | `{}` |
 
 ## Secrets
 

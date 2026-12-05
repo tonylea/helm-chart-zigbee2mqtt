@@ -28,3 +28,7 @@ httpRoute:
   hostnames: []
 
 resources: {}
+
+podAnnotations: {}
+
+nodeSelector: {}
