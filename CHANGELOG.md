@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [1.2.0](https://github.com/tonylea/helm-chart-zigbee2mqtt/compare/v1.1.0...v1.2.0) (2026-12-17)
+
+### Features
+
+* copy external converters from a ConfigMap into the data folder ([ad56a35](https://github.com/tonylea/helm-chart-zigbee2mqtt/commit/ad56a3593469c0c89adc0e4d8c28f8e8f6b562af))
+
+### Documentation
+
+* describe external converters ([03495f0](https://github.com/tonylea/helm-chart-zigbee2mqtt/commit/03495f08c9056857f9a5af20fd107882853b4c7c))
+
 ## [1.1.0](https://github.com/tonylea/helm-chart-zigbee2mqtt/compare/v1.0.0...v1.1.0) (2026-12-05)
 
 ### Features
