@@ -59,6 +59,25 @@ jobs:
           kubectl logs deployment/z2m-zigbee2mqtt --namespace ct || true
           exit 1
 
+      - name: Install with an external converter
+        run: |
+          kubectl create configmap z2m-converters --namespace ct \
+            --from-literal=empty.mjs='export default [];'
+          helm install z2m-converters . --namespace ct --values ci/default-values.yaml \
+            --set externalConverters.existingConfigMap=z2m-converters
+
+      - name: Init container copies the converter
+        run: |
+          for _ in $(seq 36); do
+            if [ "$(kubectl get pods --namespace ct --selector app.kubernetes.io/instance=z2m-converters --output jsonpath='{.items[*].status.initContainerStatuses[0].state.terminated.exitCode}')" = "0" ]; then
+              exit 0
+            fi
+            sleep 5
+          done
+          kubectl describe pods --namespace ct --selector app.kubernetes.io/instance=z2m-converters
+          kubectl logs deployment/z2m-converters-zigbee2mqtt --namespace ct --container external-converters || true
+          exit 1
+
   testing:
     needs: [changes, helm-unittest, helm-kind]
     if: always()
