@@ -181,6 +181,61 @@ tests:
           path: spec.template.spec.nodeSelector
           value:
             example.com/iot: "true"
+  - it: leaves external converters off by default
+    asserts:
+      - notExists:
+          path: spec.template.spec.initContainers
+      - notContains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_ENABLE_EXTERNAL_JS
+          any: true
+      - lengthEqual:
+          path: spec.template.spec.volumes
+          count: 1
+  - it: copies the ConfigMap's converters into the data folder and turns them on
+    set:
+      image.tag: 2.15.0
+      externalConverters.existingConfigMap: my-converters
+    asserts:
+      - equal:
+          path: spec.template.spec.initContainers[0].image
+          value: ghcr.io/koenkk/zigbee2mqtt:2.15.0
+      - equal:
+          path: spec.template.spec.initContainers[0].command
+          value:
+            - sh
+            - -c
+            - mkdir -p /app/data/external_converters && cp /external-converters/* /app/data/external_converters/
+      - equal:
+          path: spec.template.spec.initContainers[0].volumeMounts
+          value:
+            - name: data
+              mountPath: /app/data
+            - name: external-converters
+              mountPath: /external-converters
+      - equal:
+          path: spec.template.spec.initContainers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: external-converters
+            configMap:
+              name: my-converters
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: ZIGBEE2MQTT_CONFIG_ADVANCED_ENABLE_EXTERNAL_JS
+            value: "true"
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: data
+              mountPath: /app/data
   - it: gives the frontend a startup probe of three minutes
     asserts:
       - equal:
