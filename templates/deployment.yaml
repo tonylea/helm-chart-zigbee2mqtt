@@ -35,6 +35,24 @@ spec:
         runAsUser: 1000
         runAsGroup: 1000
         fsGroup: 1000
+      {{- if .Values.externalConverters.existingConfigMap }}
+      initContainers:
+        - name: external-converters
+          image: ghcr.io/koenkk/zigbee2mqtt:{{ .Values.image.tag }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          command:
+            - sh
+            - -c
+            - mkdir -p /app/data/external_converters && cp /external-converters/* /app/data/external_converters/
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: external-converters
+              mountPath: /external-converters
+      {{- end }}
       containers:
         - name: zigbee2mqtt
           image: ghcr.io/koenkk/zigbee2mqtt:{{ .Values.image.tag }}
@@ -88,6 +106,10 @@ spec:
               value: {{ .Values.homeAssistant.discovery | quote }}
             - name: ZIGBEE2MQTT_CONFIG_AVAILABILITY_ENABLED
               value: {{ .Values.availability | quote }}
+            {{- if .Values.externalConverters.existingConfigMap }}
+            - name: ZIGBEE2MQTT_CONFIG_ADVANCED_ENABLE_EXTERNAL_JS
+              value: "true"
+            {{- end }}
           ports:
             - name: http
               containerPort: 8080
@@ -119,3 +141,8 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: {{ include "zigbee2mqtt.fullname" . }}
+        {{- with .Values.externalConverters.existingConfigMap }}
+        - name: external-converters
+          configMap:
+            name: {{ . }}
+        {{- end }}
