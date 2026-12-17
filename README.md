@@ -22,6 +22,7 @@ helm install zigbee2mqtt zigbee2mqtt/zigbee2mqtt --values my-values.yaml
 | `availability` | `false` |
 | `persistence.size` | `100Mi` |
 | `persistence.storageClass` | the cluster default |
+| `externalConverters.existingConfigMap` | none |
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | `[]` |
 | `httpRoute.hostnames` | `[]` |
@@ -41,3 +42,11 @@ helm install zigbee2mqtt zigbee2mqtt/zigbee2mqtt --values my-values.yaml
 
 Restart the pod after changing a Secret.
 Changing a `zigbee.existingSecret` value means pairing every device again.
+
+## External converters
+
+Set `externalConverters.existingConfigMap` to the name of a ConfigMap whose keys are [external converter](https://www.zigbee2mqtt.io/advanced/more/external_converters.html) file names, such as `my-plug.mjs`, and whose values are the code.
+Each time the pod starts, the files are copied into `external_converters` in the data folder, over any file of the same name, and Zigbee2MQTT's `advanced.enable_external_js` setting is turned on.
+
+Restart the pod after changing the ConfigMap.
+A file taken out of the ConfigMap stays in the data folder until it is deleted there.

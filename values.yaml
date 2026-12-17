@@ -22,6 +22,9 @@ persistence:
   size: 100Mi
   storageClass: ""
 
+externalConverters:
+  existingConfigMap: ""
+
 httpRoute:
   enabled: false
   parentRefs: []
